@@ -1,13 +1,15 @@
 # AI Engineering Learning Plan
 
-A 17-week plan for an experienced fullstack engineer to go from "calling an AI API" to "orchestrating agents that build software, and picking, fine-tuning, and serving my own models for specific tasks."
+A 17-week plan for an experienced fullstack engineer to go from "calling an AI API" to "directing agents that build software, and picking, fine-tuning, and serving my own models for specific tasks."
 
 Last revised October 2026. The June 2026 version treated agents as one phase near the end. Since then the tooling has shifted: coding agents run in parallel, in the background, and in the cloud, and the developer's job has moved from writing code to specifying, delegating, verifying, and iterating. This revision makes that the lens for the whole plan.
 
+One bet shapes the whole thing. The mechanics of orchestration (spawning subagents, isolating worktrees, wiring hooks, scripting workflows) are a transitional layer that models will absorb, the way they absorbed prompt-engineering tricks. What will not be absorbed is the judgment: deciding what is worth building, specifying it so it cannot be misread, splitting it into verifiable pieces, judging whether the result is right, and owning the outcome. This plan treats today's tools as the lab where you practise those skills, not as the skills themselves. Expect the tooling sections to rot. The skills are the point.
+
 **Three principles for the whole plan:**
 
-1. **Orchestration is the core skill.** Not just prompting: the full workflow of specification, delegation, verification, and iteration. Every project below is done by directing agents with explicit verification gates, so the workflow itself is what you practice.
-2. **Build evals early (Week 6).** Every later phase reuses them to compare models, prompts, agents, and costs objectively.
+1. **Judgment is the durable skill; tooling is the lab.** Specification, decomposition, verification, and iteration are what you are learning. Subagents, hooks, and workflows are the current way to practise them. When a tool changes, ask which durable skill it now expresses and carry on.
+2. **Build evals early (Week 6).** An eval is how you tell a system what "done" means in terms it can check. It is the most transferable artifact you will make, and every later phase reuses it to compare models, prompts, agents, and costs objectively.
 3. **Anchor on real tasks from your job.** Automate your own pain points instead of doing tutorials.
 
 ---
@@ -40,25 +42,30 @@ https://youtu.be/zjkBMFhNj_g?si=zuDNiJvWIftKbb3U&t=1441
 
 ---
 
-## Weeks 2–3: Orchestrating Coding Agents
+## Weeks 2–3: Directing Agents, the Durable Skills
 
-The highest-leverage skill, so it comes first. You use it for every project after this. The unit of work is no longer a function you write, it is a brief you hand to an agent plus the checks that tell you whether to trust the result.
+The highest-leverage skill, so it comes first, and you use it for every project after this. The unit of work is no longer a function you write. It is a brief you hand to a capable but fallible system, plus the checks that tell you whether to trust what comes back. The tools change monthly. The skills below do not.
 
-**Week 2, Learn the loop: specification and delegation**
+**Where this is heading.** Agents already orchestrate agents, run in the background, and pick their own subtasks. The next step is work that runs continuously while you set goals, constraints, and checks, and decide what matters. In that world the artifacts you author are the spec, the acceptance checks, and the constraints; the code is an output. Practise now as if that were already true: write the spec and the checks first, let the agent produce the code, and spend your time judging the result.
 
-- **Specification:** what a good brief contains (goal, constraints, definition of done, what is out of scope, how to verify). Spec-driven development formalises this: constitution, spec, plan, tasks, implement.
-- **Project memory:** `CLAUDE.md` and `AGENTS.md`. Keep them to things an agent cannot infer from the code: commands, conventions, gotchas. Bloated instruction files cost tokens and do not improve outcomes (see the ETH Zurich paper below).
-- **Delegation:** subagents with their own context, tools, and model; background agents; worktree isolation so parallel agents cannot clobber each other; cloud sessions you can walk away from.
-- **Model choice per role:** a cheap fast model (Haiku 5.5) for scouts and reviewers, a stronger one (Opus 5.5 or Fable 5.1) for the planner and for hard changes.
+**Week 2, Learn: framing, specification, decomposition**
 
-**Week 3, Learn the loop: verification and iteration**
+- **Problem framing:** deciding what is worth doing at all, and defining "done" in terms an outsider could observe. Most agent failures are framing failures upstream of any prompt.
+- **Specification:** a brief has a goal, constraints, non-goals, and acceptance checks. The test of a brief is whether a capable stranger with no context would produce what you want. Spec-driven development (constitution, spec, plan, tasks, implement) is one formalisation; borrow the structure.
+- **Decomposition:** splitting work into pieces that can be verified independently, ordering them by dependency, and marking which are safe to run in parallel. This is the skill that scales from one agent to many.
+- **Calibrating trust:** before a task runs, predict where it will go wrong and how expensive it will be to check. Rank tasks by cost to verify, not by cost to produce. Keep a prediction log; its accuracy is the measure of your judgment.
+- **Shared context as the current expression:** `CLAUDE.md` and `AGENTS.md` are how you give an agent the things it cannot infer from the code: commands, conventions, gotchas. Keep them short. Long instruction files cost tokens and do not improve outcomes (see the ETH Zurich study below).
 
-- **Verification:** give the agent a way to check its own work (tests, typecheck, lint, a browser), then add checks it cannot skip: hooks that run lint after every edit and block the stop until tests pass, a fresh-context reviewer subagent, and your own review of the diff. Review is the bottleneck; treat it as the thing you design around.
-- **Iteration:** when the agent gets something wrong, fix the harness (brief, memory file, hook, skill) rather than just the output, so the mistake cannot recur.
-- **When not to delegate:** tasks you cannot verify, tasks where the spec would be longer than the code, and anything touching secrets or production without a human gate.
-- **Orchestration primitives:** skills (`SKILL.md`, reusable instructions the agent loads on demand), plugins, plan mode, and multi-agent workflows where a script, not the chat, holds the plan.
+**Week 3, Learn: verification, judgment, iteration**
 
-**Resources:**
+- **Reading output against the spec,** not against "looks fine". Review is the bottleneck in every serious account of agent-driven engineering, so review is the thing you design around.
+- **Designing checks:** separate what the system can verify itself (tests, typecheck, lint, an eval run, a browser) from what only you can judge (is this the right design, is this safe). Make the first group unskippable; hooks, CI gates, and eval thresholds are the current expression. Spend your own attention on the second group.
+- **Evidence over reports:** an agent describes failure and success in the same confident tone. Verify claims against artifacts: did the test it says it ran actually run, does the diff match the summary.
+- **Iterating on the system, not the output:** every miss is a missing line in the spec, the shared context, or a check. Fix the cause so the same miss cannot recur. This is how you teach a system you do not control.
+- **Knowing when not to delegate:** work you cannot verify, work where the spec would be longer than the code, exploratory design where you need the understanding yourself, and anything touching secrets or production without a human gate.
+- **Accountability:** one named human owns each merge. Tooling can tier review by risk; it cannot take responsibility.
+
+**Resources (the judgment layer):**
 
 - [ ] [Claude Code best practices](https://code.claude.com/docs/en/best-practices) (start here; "give Claude a way to verify its work" and "add an adversarial review step")
 - [ ] [Agentic Engineering Patterns, Simon Willison](https://simonwillison.net/guides/agentic-engineering-patterns/) (the practitioner handbook; the testing and QA chapters are the verification backbone)
@@ -68,24 +75,25 @@ The highest-leverage skill, so it comes first. You use it for every project afte
 - [ ] [Agentic Code Review, Addy Osmani](https://addyosmani.com/blog/agentic-code-review/): tier review by risk, require evidence, one accountable human per merge
 - [ ] [The Final Bottleneck, Armin Ronacher](https://lucumr.pocoo.org/2026/2/13/the-final-bottleneck/): once generation is cheap, review and accountability are the constraint
 - [ ] [Exploring Generative AI, Birgitta Böckeler and colleagues](https://martinfowler.com/articles/exploring-gen-ai.html): read the context engineering, [harness engineering](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering-memo.html), and [TDD in the agent loop](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html) memos
-- [ ] [Humans and Agents in Software Engineering Loops, Kief Morris](https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html): humans on the loop improving the harness, not reviewing every output
+- [ ] [Humans and Agents in Software Engineering Loops, Kief Morris](https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html): humans on the loop improving the system, not reviewing every output
 - [ ] [Thoughtworks Technology Radar](https://www.thoughtworks.com/radar): [context engineering](https://www.thoughtworks.com/radar/techniques/context-engineering) (Adopt), [feedback sensors for coding agents](https://www.thoughtworks.com/radar/techniques/feedback-sensors-for-coding-agents) (Trial), [spec-driven development](https://www.thoughtworks.com/radar/techniques/spec-driven-development) (Assess)
 - [ ] [GitHub Spec Kit](https://github.com/github/spec-kit) (1.0 shipped August 2026) and [Kiro specs](https://kiro.dev/docs/specs/): two concrete spec-driven workflows; borrow the structure even if you do not adopt the tool
 - [ ] [AGENTS.md](https://agents.md/) and the [ETH Zurich study of context files](https://arxiv.org/abs/2602.11988): the convention, and the evidence that long instruction files do not help
 
-**Claude Code docs to have open:** [memory and CLAUDE.md](https://code.claude.com/docs/en/memory), [subagents](https://code.claude.com/docs/en/sub-agents), [hooks](https://code.claude.com/docs/en/hooks-guide), [skills](https://code.claude.com/docs/en/skills), [plugins](https://code.claude.com/docs/en/plugins/overview), [worktrees](https://code.claude.com/docs/en/worktrees), [workflows](https://code.claude.com/docs/en/workflows), [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web), [scheduled tasks](https://code.claude.com/docs/en/routines), [headless mode](https://code.claude.com/docs/en/headless). Other agents have the same shape: [Codex](https://learn.chatgpt.com/docs), [Cursor](https://cursor.com/docs/cloud-agent), [Copilot coding agent](https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent), [Gemini CLI subagents](https://developers.googleblog.com/en/subagents-have-arrived-in-gemini-cli/), [OpenCode](https://opencode.ai/docs/agents/). Learn the pattern, not the vendor.
+**Current tooling (expect this list to rot):** learn it well enough to run the project below, then stop. Claude Code: [memory and CLAUDE.md](https://code.claude.com/docs/en/memory), [subagents](https://code.claude.com/docs/en/sub-agents), [hooks](https://code.claude.com/docs/en/hooks-guide), [skills](https://code.claude.com/docs/en/skills), [plugins](https://code.claude.com/docs/en/plugins/overview), [worktrees](https://code.claude.com/docs/en/worktrees), [workflows](https://code.claude.com/docs/en/workflows), [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web), [scheduled tasks](https://code.claude.com/docs/en/routines), [headless mode](https://code.claude.com/docs/en/headless). The other agents have the same shape, which is itself the lesson: [Codex](https://learn.chatgpt.com/docs), [Cursor](https://cursor.com/docs/cloud-agent), [Copilot coding agent](https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent), [Gemini CLI subagents](https://developers.googleblog.com/en/subagents-have-arrived-in-gemini-cli/), [OpenCode](https://opencode.ai/docs/agents/). When a new tool appears, ask which of the Week 2–3 skills it expresses. If the answer is none, it is a convenience, not a capability.
 
-### Sample Project 1: "Harnessed Repo"
+### Sample Project 1: "Spec, Delegate, Judge"
 
-Take a real repo you work in and turn it into one an agent can be trusted with. Keep a log of every time the agent got something wrong and what you changed in the harness.
+Take a real feature in a repo you work in. The deliverables are artifacts of judgment, not code. The code is produced by agents; you produce the spec, the decomposition, the checks, and the review record.
 
-- **Specify:** write a `CLAUDE.md` (or `AGENTS.md`) under 60 lines: commands, conventions, gotchas, and what "done" means for a change. Write a one-page spec for a real feature using the Spec Kit structure.
-- **Delegate:** define two custom subagents in `.claude/agents/`: a read-only scout on a cheap model that maps the code, and a reviewer with a fresh context. Run the feature as a plan-then-implement session, with the implementation split into two parallel worktree-isolated agents.
-- **Verify:** add a hook that runs lint and typecheck after every edit, and a stop hook that blocks completion until the test suite passes. Have the reviewer subagent read the diff before you do. Run a code review on the PR and compare its findings to yours.
-- **Iterate:** every mistake in the log becomes a change to the memory file, a hook, or a skill. Package the recurring workflow (for example "add a migration") as a `SKILL.md`.
-- **Measure:** time to a mergeable PR, number of review rounds, and how many mistakes the hooks caught before you saw them.
+- **Frame and specify:** write a one-page spec before any code: goal, constraints, non-goals, and acceptance checks an outsider could run. Write a shared-context file (`CLAUDE.md` or `AGENTS.md`) under 60 lines with only what an agent cannot infer.
+- **Decompose and predict:** split the feature into 3–5 tasks with dependencies, mark which are parallel-safe, and for each task write down what you expect the agent to get wrong and how you will check it. This prediction log is the core deliverable.
+- **Delegate with the current tooling:** run the plan with subagents (a cheap read-only scout, a fresh-context reviewer) and parallel worktree-isolated agents for the independent tasks. Make the system-verifiable checks unskippable: a hook that runs lint and typecheck after every edit, a stop hook that blocks completion until the tests pass.
+- **Judge:** for each result, record what you checked, what evidence you demanded, and what you found. Compare against your predictions. Run an automated code review and note what it caught that you did not, and the reverse.
+- **Iterate:** for every miss, change the spec, the shared context, or a check, then re-run the affected task. Package any workflow that recurred as a `SKILL.md`.
+- **Measure:** prediction accuracy, review rounds, time to a mergeable PR, and the split between what the checks caught and what only you caught.
 
-**Stretch:** write a multi-agent workflow that fans the feature's tasks out to parallel agents and runs a verifier on each result before merging, then compare it with the manual run.
+**Stretch:** run the same spec and checks through a second agent (Codex, Cursor, or Copilot). Note what transferred unchanged (the spec, the checks, your review) and what did not (the configuration). That ratio is the whole thesis of this plan.
 
 ---
 
@@ -190,7 +198,7 @@ Doc Q&A over a real corpus you care about (company wiki export, a codebase's doc
 
 ## Weeks 9–12: Agents, MCP, and Building Orchestration into Products
 
-Weeks 2–3 taught you to orchestrate agents as a user. This phase teaches you to build the orchestration into your own products: the loop, the protocol, the multi-agent patterns, the harness, and the evals that tell you whether any of it works.
+Weeks 2–3 taught you to direct agents as a user. This phase teaches you to build the orchestration into your own products: the loop, the protocol, the multi-agent patterns, the harness, and the evals that tell you whether any of it works. The APIs here will change. The design decisions will not: what to decompose, where to put a verifier, what the eval measures, and where a human has to sit in the loop.
 
 **Week 9, Learn the loop and the patterns:**
 
@@ -319,18 +327,21 @@ Weave these into every project above rather than treating them as a separate pha
 - **Cost/latency:** [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), model routing (cheap model first, escalate on failure), semantic caching, per-run budgets for agents
 - **Reliability:** retries, fallback providers, timeouts, the model is just a flaky upstream dependency
 
-## Ongoing: Orchestration Habits
+## Ongoing: Judgment Habits
 
-The habits that make Weeks 2–3 stick. Revisit after every project.
+The habits that make Weeks 2–3 stick, written so they survive any change of tooling. Revisit after every project.
 
-- **Write the brief before the prompt.** Goal, constraints, definition of done, out of scope, and how the result will be verified. If you cannot say how you will verify it, you are not ready to delegate it.
-- **Verify before you trust.** Read the diff, run the tests yourself once, and check the agent's claims against the evidence (did the test it says it ran actually run). Agents report in the same confident tone whether they are right or wrong.
-- **Make the checks unskippable.** Hooks, CI, and eval gates catch what review misses, and they do not get tired.
-- **Parallelise only what you can review.** Fan out independent, well-specified tasks (research, scouting, isolated features in worktrees). Review is the bottleneck, so more agents only help if the output is cheap to verify.
+- **Author the spec and the checks; let the code be output.** If you cannot say how you will verify a result, you are not ready to delegate it.
+- **Write for a capable stranger.** Goal, constraints, non-goals, definition of done. The brief should work for a model you have never used and a colleague you have never met.
+- **Decompose into verifiable pieces.** Rank tasks by cost to verify, not cost to produce. Parallelise only what you can review.
+- **Predict before you run.** Write down where the agent will go wrong. Keep the log. Your prediction accuracy is your calibration, and it is the one metric that measures you rather than the model.
+- **Evidence over reports.** Agents describe success and failure in the same tone. Check claims against artifacts: the test output, the diff, the running app.
+- **Make system-checkable things unskippable; spend your attention on the rest.** Hooks, CI, and eval gates are today's form. The split is permanent.
+- **Fix the cause, not the output.** Every miss is a missing line in the spec, the shared context, or a check. Patch it so the miss cannot recur.
 - **Do not delegate** work you cannot verify, work where the spec is longer than the code, exploratory design where you need the understanding yourself, or anything touching secrets or production without a human gate.
-- **Fix the harness, not the output.** Every agent mistake is a missing line in the memory file, a missing hook, or a missing skill. Patch the cause so it cannot recur.
-- **Spend models by role.** Cheap models for scouts, reviewers, and classification; strong models for planning and hard changes. Measure with your evals instead of guessing.
-- **Keep memory files short.** Commands, conventions, gotchas. Nothing the agent can infer from the code.
+- **Spend models by role, and measure.** Cheap models for scouts, reviewers, and classification; strong models for planning and hard changes. Let your evals decide.
+- **Own the merge.** One named human is accountable for every change that ships, however it was produced.
+- **Judge new tooling by the skill it expresses.** When a feature appears, ask which of the above it makes easier. If none, it is a convenience; adopt it or not, but do not mistake it for progress.
 
 ---
 
@@ -339,16 +350,18 @@ The habits that make Weeks 2–3 stick. Revisit after every project.
 | Week    | Focus                                       | Project                                   |
 | ------- | ------------------------------------------- | ----------------------------------------- |
 | 1       | Mental model                                | none                                      |
-| 2–3     | Orchestrating coding agents                 | 1: Harnessed Repo                         |
+| 2–3     | Directing agents: spec, delegate, judge     | 1: Spec, Delegate, Judge                  |
 | 4–5     | APIs, structured outputs, tool calling      | 2: DB Chat                                |
 | 6       | Prompting + evals                           | 3: Eval Harness                           |
 | 7–8     | RAG, embeddings, agentic search             | 4: Chat With My Docs                      |
 | 9–12    | Agents, MCP, orchestration in products      | 5: MCP Server, 6: Issue Triage Crew       |
 | 13–14   | Local/open models                           | 7: Local vs. Frontier Showdown            |
 | 15–17   | Fine-tuning + serving                       | 8: Distill a Task Model                   |
-| Ongoing | Security, observability, cost, habits       | woven into all projects                   |
+| Ongoing | Security, observability, cost, judgment     | woven into all projects                   |
 
 ## Staying Current
+
+How to read all of this: every new feature or paper is either a new expression of a Week 2–3 skill, a change to a tool you will relearn in an afternoon, or noise. Sort it into one of the three before giving it time.
 
 - [Simon Willison's blog](https://simonwillison.net/): the best practitioner signal/noise ratio, and the agentic engineering guide gets updated in place
 - [Anthropic engineering and research posts](https://www.anthropic.com/engineering): the harness, context engineering, and evals posts are the primary sources for the agents phase
