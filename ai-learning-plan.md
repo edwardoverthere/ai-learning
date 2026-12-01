@@ -2,7 +2,7 @@
 
 An 18-week plan for an experienced fullstack engineer to go from "calling an AI API" to "directing agents that build software, and picking, fine-tuning, and serving my own models for specific tasks."
 
-Last revised October 2026; links, versions, and model names rechecked 30 November 2026. The June 2026 version treated agents as one phase near the end. Since then the tooling has shifted: coding agents run in parallel, in the background, and in the cloud, and the developer's job has moved from writing code to specifying, delegating, verifying, and iterating. This revision makes that the lens for the whole plan.
+Last major revision October 2026. Rechecked and extended 30 November 2026: links, versions, and model names verified, and eval statistics, an agent security week, and three ongoing tracks (review depth, problem selection, domain depth) added. The June 2026 version treated agents as one phase near the end. Since then the tooling has shifted: coding agents run in parallel, in the background, and in the cloud, and the developer's job has moved from writing code to specifying, delegating, verifying, and iterating. The October revision made that the lens for the whole plan.
 
 One bet shapes the whole thing. The mechanics of orchestration (spawning subagents, isolating worktrees, wiring hooks, scripting workflows) are a transitional layer that models will absorb, the way they absorbed prompt-engineering tricks. What will not be absorbed is the judgment: deciding what is worth building, specifying it so it cannot be misread, splitting it into verifiable pieces, judging whether the result is right, and owning the outcome. This plan treats today's tools as the lab where you practise those skills, not as the skills themselves. Expect the tooling sections to rot. The skills are the point.
 
@@ -368,6 +368,60 @@ Weave these into every project above rather than treating them as a separate pha
 - **Cost/latency:** [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), model routing (cheap model first, escalate on failure), semantic caching, per-run budgets for agents
 - **Reliability:** retries, fallback providers, timeouts, the model is just a flaky upstream dependency
 
+## Ongoing: Systems Depth for Review
+
+Review is the bottleneck, so the engineering knowledge worth deepening is the kind that makes you a faster and sharper reviewer. You are not learning these to write the code. You are learning them to know when plausible code is wrong.
+
+- **Data modelling and migrations:** schema choices are the hardest thing to undo. Check keys, constraints, nullability, and whether the migration is safe on a live table
+- **Failure modes:** timeouts, retries, idempotency, partial failure, and what happens when a step runs twice. Agents write the happy path well and the failure path plausibly
+- **Concurrency:** races, transactions, and isolation levels
+- **Performance:** query plans, indexes, N+1 queries, and work that grows with the data
+- **Reading unfamiliar code quickly:** trace one request end to end before judging a diff that touches it
+
+**Practice, in every project:**
+
+- Before opening a diff, add to your prediction log the three systems-level mistakes you expect, then look for those first
+- Once per project, review one change without running it and write down your verdict. Then run it. Track how often the verdict held
+- Ask the agent to explain a subsystem, then check the explanation against the code. Finding the wrong sentence is the exercise
+
+**Resources:**
+
+- [ ] [Designing Data-Intensive Applications, Martin Kleppmann](https://dataintensive.net/): the reference for data models, replication, transactions, and failure. Read it across the whole plan, a chapter at a time
+- [ ] [How to do a code review, Google engineering practices](https://google.github.io/eng-practices/review/reviewer/)
+- [ ] [Use The Index, Luke](https://use-the-index-luke.com/): SQL indexing and query performance for developers
+- [ ] [Timeouts, retries, and backoff with jitter, Amazon Builders' Library](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+- [ ] [Notes on Distributed Systems for Young Bloods, Jeff Hodges](https://www.somethingsimilar.com/2013/01/14/notes-on-distributed-systems-for-young-bloods/)
+
+## Ongoing: Choosing What to Build
+
+Weeks 2–3 start from a feature you have already decided to build. The step before that gains the most value as code gets cheaper: finding a problem worth solving, and killing the ones that are not.
+
+**Practice, before every project and for real work:**
+
+- **Write the case before the spec:** who has the problem, how often, what it costs them today, and what they do instead. If you cannot name a person, you do not have a problem yet
+- **Talk to one person who has it** before writing the spec. Ask what they did the last time it came up, not whether they like your idea
+- **Set an appetite:** decide how much time the problem is worth before estimating the solution, and cut scope to fit
+- **Name the kill condition:** the result that would make you stop. Write it down first so you cannot move it later
+- **Run the cheapest test:** a prototype is now an afternoon of agent time. Use it to learn whether the problem is real, then throw it away
+- **Keep a problem log:** ideas considered, the case for each, and what happened. Review it alongside the prediction log; it is the same calibration applied one level up
+
+**Resources:**
+
+- [ ] [The Mom Test, Rob Fitzpatrick](https://www.momtestbook.com/): how to ask about a problem without being told what you want to hear
+- [ ] [Shape Up, Basecamp](https://basecamp.com/shapeup) (free online): appetite, shaping, and cutting scope
+- [ ] [Opportunity Solution Trees, Teresa Torres](https://www.producttalk.org/opportunity-solution-trees/)
+
+## Ongoing: One Domain, Deeply
+
+General engineering skill is what models absorb fastest. Knowing one industry's rules, data, money, and buyers well enough to see what is worth automating is slower to copy, and it is what makes principle 3 pay off.
+
+- **Pick one domain and stay there** for the length of this plan. The one you already work in is usually the right answer
+- **Read primary sources:** the regulations, contracts, standards, and data formats practitioners work from, not summaries of them
+- **Watch the work:** sit with someone doing the job and list every step that is manual, repeated, or checked by hand. That list is the backlog for the projects above
+- **Learn the economics:** who pays, for what, and what an error costs. This tells you where an agent can run unattended and where a human has to sign
+- **Build the domain into your evals:** golden cases written with a practitioner are an asset a generalist cannot reproduce
+- [ ] [Don't Call Yourself A Programmer, Patrick McKenzie](https://www.kalzumeus.com/2011/10/28/dont-call-yourself-a-programmer/): the case for describing your work by the business outcome it produces
+
 ## Ongoing: Judgment Habits
 
 The habits that make Weeks 2–3 stick, written so they survive any change of tooling. Revisit after every project.
@@ -388,17 +442,17 @@ The habits that make Weeks 2–3 stick, written so they survive any change of to
 
 ## Schedule at a Glance
 
-| Week    | Focus                                       | Project                                   |
-| ------- | ------------------------------------------- | ----------------------------------------- |
-| 1       | Mental model                                | none                                      |
-| 2–3     | Directing agents: spec, delegate, judge     | 1: Spec, Delegate, Judge                  |
-| 4–5     | APIs, structured outputs, tool calling      | 2: DB Chat                                |
-| 6       | Prompting + evals                           | 3: Eval Harness                           |
-| 7–8     | RAG, embeddings, agentic search             | 4: Chat With My Docs                      |
-| 9–13    | Agents, MCP, orchestration, agent security  | 5: MCP Server, 6: Break Your Own Agent, 7: Issue Triage Crew |
-| 14–15   | Local/open models                           | 8: Local vs. Frontier Showdown            |
-| 16–18   | Fine-tuning + serving                       | 9: Distill a Task Model                   |
-| Ongoing | Security, observability, cost, judgment     | woven into all projects                   |
+| Week    | Focus                                                        | Project                                                      |
+| ------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| 1       | Mental model                                                 | none                                                         |
+| 2–3     | Directing agents: spec, delegate, judge                      | 1: Spec, Delegate, Judge                                     |
+| 4–5     | APIs, structured outputs, tool calling                       | 2: DB Chat                                                   |
+| 6       | Prompting + evals, statistics for evals                      | 3: Eval Harness                                              |
+| 7–8     | RAG, embeddings, agentic search                              | 4: Chat With My Docs                                         |
+| 9–13    | Agents, MCP, orchestration, agent security                   | 5: MCP Server, 6: Break Your Own Agent, 7: Issue Triage Crew |
+| 14–15   | Local/open models                                            | 8: Local vs. Frontier Showdown                               |
+| 16–18   | Fine-tuning + serving                                        | 9: Distill a Task Model                                      |
+| Ongoing | Hardening, review depth, problem selection, domain, judgment | woven into all projects                                      |
 
 ## Staying Current
 
