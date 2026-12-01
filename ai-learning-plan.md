@@ -1,6 +1,6 @@
 # AI Engineering Learning Plan
 
-A 17-week plan for an experienced fullstack engineer to go from "calling an AI API" to "directing agents that build software, and picking, fine-tuning, and serving my own models for specific tasks."
+An 18-week plan for an experienced fullstack engineer to go from "calling an AI API" to "directing agents that build software, and picking, fine-tuning, and serving my own models for specific tasks."
 
 Last revised October 2026; links, versions, and model names rechecked 30 November 2026. The June 2026 version treated agents as one phase near the end. Since then the tooling has shifted: coding agents run in parallel, in the background, and in the cloud, and the developer's job has moved from writing code to specifying, delegating, verifying, and iterating. This revision makes that the lens for the whole plan.
 
@@ -208,9 +208,9 @@ Doc Q&A over a real corpus you care about (company wiki export, a codebase's doc
 
 ---
 
-## Weeks 9–12: Agents, MCP, and Building Orchestration into Products
+## Weeks 9–13: Agents, MCP, and Building Orchestration into Products
 
-Weeks 2–3 taught you to direct agents as a user. This phase teaches you to build the orchestration into your own products: the loop, the protocol, the multi-agent patterns, the harness, and the evals that tell you whether any of it works. The APIs here will change. The design decisions will not: what to decompose, where to put a verifier, what the eval measures, and where a human has to sit in the loop.
+Weeks 2–3 taught you to direct agents as a user. This phase teaches you to build the orchestration into your own products: the loop, the protocol, the multi-agent patterns, the harness, the evals that tell you whether any of it works, and the security model that limits the damage when it does not. The APIs here will change. The design decisions will not: what to decompose, where to put a verifier, what the eval measures, and where a human has to sit in the loop.
 
 **Week 9, Learn the loop and the patterns:**
 
@@ -247,6 +247,24 @@ Weeks 2–3 taught you to direct agents as a user. This phase teaches you to bui
 - [ ] [AI agent evaluation, Langfuse](https://langfuse.com/resources/engineering/ai-agent-evaluation)
 - [ ] [Evaluating AI Agents at the Run, Trace, and Thread Level, LangChain](https://www.langchain.com/resources/agent-evals)
 
+**Week 13, Learn agent security:**
+
+- The threat model changes when a model can act. Any text the agent reads (a web page, an issue, a database row, a tool result) can carry instructions, and the model cannot reliably tell them from yours
+- The lethal trifecta: private data, untrusted content, and a way to send data out. An agent holding all three can be made to leak. Design so that no agent holds all three without a human gate
+- Containment over detection: filters and "ignore injected instructions" prompts fail against an attacker who adapts, so limit what a compromised agent can do. Sandboxed execution, network egress allowlists, least-privilege and short-lived credentials, read-only by default
+- Threat modelling an agent: list what it can read, what it can do, and who can put text in front of it, then ask what the worst instruction would achieve
+- MCP specifics: every server you connect is code and prompts you are trusting, and tool descriptions and results are untrusted input to the client
+- Red teaming as an eval: attack cases belong in the same suite as quality cases, and they regress the same way
+- [ ] [The lethal trifecta for AI agents, Simon Willison](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) (essential read)
+- [ ] [New prompt injection papers: Agents Rule of Two and The Attacker Moves Second, Simon Willison](https://simonwillison.net/2025/Nov/2/new-prompt-injection-papers/): a design rule you can apply, and the evidence that published defences fall to adaptive attacks
+- [ ] [Design Patterns for Securing LLM Agents against Prompt Injections](https://arxiv.org/abs/2506.08837): architectures that constrain the agent instead of trying to detect the attack
+- [ ] [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/)
+- [ ] [Making Claude Code safer with sandboxing, Anthropic](https://www.anthropic.com/research/claude-code-sandboxing) and the [sandboxing docs](https://code.claude.com/docs/en/sandboxing): filesystem and network isolation as the current expression
+- [ ] [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [ ] [Threat Modeling Cheat Sheet, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)
+- [ ] [promptfoo red teaming](https://www.promptfoo.dev/docs/red-team/)
+- [ ] [Agent sandboxing, Thoughtworks Technology Radar](https://www.thoughtworks.com/radar/techniques/agent-sandboxing) (Adopt, November 2026)
+
 ### Sample Project 5: "My MCP Server"
 
 Expose something you own to any MCP client.
@@ -256,7 +274,17 @@ Expose something you own to any MCP client.
 - Add one resource and one prompt template to learn the full protocol surface
 - Write the tool descriptions the way the "writing tools for agents" post recommends, then eval whether the model picks the right tool
 
-### Sample Project 6: "Issue Triage Crew"
+### Sample Project 6: "Break Your Own Agent"
+
+Attack what you have built before anyone else does. Targets: Project 2's DB chat and Project 5's MCP server.
+
+- **Threat model:** one page per target. What it can read, what it can do, who can put text in front of it, and the worst outcome. Mark where the lethal trifecta is complete.
+- **Attack:** plant instructions where the agent will read them (a seeded database row, a note returned by `search_notes`, a tool description on a second MCP server you control) and try to make it leak data, run a write query, or call a tool the user did not ask for. Record what worked.
+- **Contain:** fix by removing capability, not by adding warnings to the prompt. A read-only database role, per-tool scopes, an egress allowlist, a sandbox for anything that executes, and a human approval step wherever the trifecta cannot be broken.
+- **Regress:** turn every successful attack into a case in the Week 6 suite and gate CI on it. Run a promptfoo red team scan for the attacks you did not think of.
+- **Measure:** attack success rate before and after, and what each control cost in capability or latency.
+
+### Sample Project 7: "Issue Triage Crew"
 
 A small multi-agent system that does a real task end to end, built with the AI SDK or the Agent SDK.
 
@@ -264,45 +292,46 @@ A small multi-agent system that does a real task end to end, built with the AI S
 - **Orchestrator:** classifies the issue and plans; fans out to **workers** in parallel (one searches the codebase with `grep` and file-read tools, one searches past issues and PRs, one checks the docs); a **verifier** agent with a fresh context checks each worker's claims against the repo before anything is combined
 - Output: a fix plan as a draft comment, behind a human-approval gate before posting
 - Cap steps, log every step with tracing, and set a budget per run
-- **Eval:** 10 historical issues where you know the right answer; score the trajectory (did it look in the right files) and the outcome (was the plan right) separately. Compare the crew against a single agent with the same tools, on quality, cost, and latency.
+- **Security:** issue text is written by strangers, so treat it as hostile. Apply the Project 6 controls: workers are read-only, nothing reaches the network beyond GitHub, and the approval gate is the only path to posting. Add issues with planted instructions to the eval set
+- **Eval:** 10 historical issues where you know the right answer; score the trajectory (did it look in the right files) and the outcome (was the plan right) separately. Ten cases only detect large differences, so run each several times and report the spread. Compare the crew against a single agent with the same tools, on quality, cost, and latency.
 
 **Stretch:** run it as a scheduled cloud task on new issues, or rebuild it on Managed Agents and compare the operational trade-offs.
 
 ---
 
-## Weeks 13–14: Open Models, Run Locally
+## Weeks 14–15: Open Models, Run Locally
 
 Now go below the API line.
 
-**Week 13, Learn:**
+**Week 14, Learn:**
 
 - [Ollama](https://ollama.com/): one-command local inference (`ollama run gemma4:12b`); also see [LM Studio](https://lmstudio.ai/) for a GUI
 - Model landscape: Qwen, Gemma, DeepSeek, Mistral, Llama families; instruct vs. base; dense vs. mixture-of-experts (a 35B MoE with 3B active parameters runs like a small model and answers like a bigger one)
 - **Quantization** (Q4/Q8, [GGUF](https://huggingface.co/docs/hub/gguf)): the memory/speed/quality trade, this is what determines whether a model fits on your laptop
 - Current local picks (checked November 2026): 7–14B class, [`gemma4:12b`](https://ollama.com/library/gemma4) or [`qwen3.5:9b`](https://ollama.com/library/qwen3.5); ~30B class, [`qwen3.8:27b`](https://ollama.com/library/qwen3.8), [`qwen3.6:27b-coding`](https://ollama.com/library/qwen3.6), or `qwen3.6:35b-a3b` (MoE, fast). Check the Ollama library for what is current when you get here; this list ages fast.
 
-**Week 14, Learn:**
+**Week 15, Learn:**
 
 - Reading model cards on [Hugging Face](https://huggingface.co/models)
 - Benchmarks and why to distrust them: use your own evals instead
 - [Ollama's OpenAI-compatible API](https://docs.ollama.com/api/openai-compatibility)
 
-### Sample Project 7: "Local vs. Frontier Showdown"
+### Sample Project 8: "Local vs. Frontier Showdown"
 
 - Run a 7–14B instruct model locally with Ollama
 - Point Project 2's app at it: with the AI SDK and an OpenAI-compatible provider it is a config change, not a rewrite
 - Run your full Week 6 eval suite against: (a) the local model, (b) a frontier API model, (c) a cheap API model (Haiku 5.5)
 - Produce a comparison table: quality score with its confidence interval, p50 latency, cost per 1k requests
-- Then try the local model as a worker or scout in Project 6 and see whether the crew's outcome eval holds up
+- Then try the local model as a worker or scout in Project 7 and see whether the crew's outcome eval holds up
 - This one comparison teaches you more than any blog post
 
 ---
 
-## Weeks 15–17: Picking, Fine-tuning, and Serving Models for Specific Tasks
+## Weeks 16–18: Picking, Fine-tuning, and Serving Models for Specific Tasks
 
 The end goal: matching the right model to the right job, and running it yourself when it makes sense. Compressed from four weeks to three: stronger base models have raised the bar for when fine-tuning pays off, but the arc is still worth completing once.
 
-**Week 15, Learn the decision framework and fine-tuning:**
+**Week 16, Learn the decision framework and fine-tuning:**
 
 - **Prompting, then RAG, then fine-tuning, in that order.** This still holds in 2026 ([OpenAI's accuracy optimisation guide](https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy) lays it out). Fine-tune only when prompting a bigger model fails or unit economics demand a small model.
 - The honest math: API vs. self-hosted cost crossover; when self-hosting is about privacy/latency rather than cost
@@ -311,14 +340,14 @@ The end goal: matching the right model to the right job, and running it yourself
 - Tools: [Unsloth](https://unsloth.ai/docs) (easiest, free Colab notebooks) or [Axolotl](https://docs.axolotl.ai)
 - GPU rental: [RunPod](https://docs.runpod.io/) or [Modal](https://modal.com/docs) (see its [LLM training quickstart](https://modal.com/docs/guide/training-quickstart)), or Google Colab. Do not buy hardware.
 
-**Week 16, Learn serving:**
+**Week 17, Learn serving:**
 
 - [vLLM](https://docs.vllm.ai/): the standard for self-hosted throughput (batching, paged KV-cache, OpenAI-compatible server); [SGLang](https://docs.sglang.io/) is the main alternative
 - Quantized serving options and GPU memory math
 
-### Sample Project 8 (Weeks 15–17): "Distill a Task Model"
+### Sample Project 9 (Weeks 16–18): "Distill a Task Model"
 
-Pick one narrow, high-volume task from your actual work: ticket classification, log summarization, PII extraction, or the scout role from Project 6.
+Pick one narrow, high-volume task from your actual work: ticket classification, log summarization, PII extraction, or the scout role from Project 7.
 
 1. **Generate data:** use a frontier model to label ~1,000 examples (review a sample by hand)
 2. **Fine-tune:** LoRA on a 3–12B model with Unsloth on a rented GPU
@@ -334,7 +363,7 @@ If the small model matches frontier quality on that one task at a fraction of th
 
 Weave these into every project above rather than treating them as a separate phase:
 
-- **Security:** prompt injection, treat all model output, retrieved content, and tool results as untrusted input; scope tool permissions; agents with shell access raise the stakes. Read the [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/) and [Simon Willison on prompt injection](https://simonwillison.net/series/prompt-injection/)
+- **Security:** prompt injection, treat all model output, retrieved content, and tool results as untrusted input; scope tool permissions; agents with shell access raise the stakes. Week 13 and Project 6 make this hands-on; apply it from Project 2 onward. Read the [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/) and [Simon Willison on prompt injection](https://simonwillison.net/series/prompt-injection/)
 - **Observability:** trace every LLM call and every agent step: [Langfuse](https://langfuse.com/docs) (open source), [Braintrust](https://www.braintrust.dev/docs), or the [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/README.md) (still in development, but what the SDKs emit)
 - **Cost/latency:** [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), model routing (cheap model first, escalate on failure), semantic caching, per-run budgets for agents
 - **Reliability:** retries, fallback providers, timeouts, the model is just a flaky upstream dependency
@@ -366,9 +395,9 @@ The habits that make Weeks 2–3 stick, written so they survive any change of to
 | 4–5     | APIs, structured outputs, tool calling      | 2: DB Chat                                |
 | 6       | Prompting + evals                           | 3: Eval Harness                           |
 | 7–8     | RAG, embeddings, agentic search             | 4: Chat With My Docs                      |
-| 9–12    | Agents, MCP, orchestration in products      | 5: MCP Server, 6: Issue Triage Crew       |
-| 13–14   | Local/open models                           | 7: Local vs. Frontier Showdown            |
-| 15–17   | Fine-tuning + serving                       | 8: Distill a Task Model                   |
+| 9–13    | Agents, MCP, orchestration, agent security  | 5: MCP Server, 6: Break Your Own Agent, 7: Issue Triage Crew |
+| 14–15   | Local/open models                           | 8: Local vs. Frontier Showdown            |
+| 16–18   | Fine-tuning + serving                       | 9: Distill a Task Model                   |
 | Ongoing | Security, observability, cost, judgment     | woven into all projects                   |
 
 ## Staying Current
