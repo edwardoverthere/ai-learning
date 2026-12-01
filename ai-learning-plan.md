@@ -138,6 +138,12 @@ The skill gap between people who "use AI" and people who ship AI features is alm
 - Prompts are code: version them, test them, review them
 - **Evals**: a test suite for non-deterministic outputs: golden datasets, assertion-based checks, LLM-as-judge
 - Error analysis: read the failures by hand before automating a judge
+- **Statistics for evals:** a score from 30 cases is an estimate with a wide margin. At an 80% pass rate the 95% interval is roughly ±14 points at 30 cases, ±8 at 100, and ±4 at 400. Learn enough to know when a difference is real:
+  - Confidence intervals on a pass rate, and why a small suite cannot separate close candidates
+  - Run-to-run variance: the same prompt and model give different scores, so repeat runs and report the spread
+  - Paired comparison: score both candidates on the same cases and look at the cases where they disagree, which needs far fewer cases than comparing two averages
+  - Sample size: decide the smallest difference you care about, then work out how many cases it takes to see it
+  - Overfitting to the eval: tune on one split and report on a held-out split you do not look at while iterating
 
 **Resources:**
 
@@ -147,6 +153,9 @@ The skill gap between people who "use AI" and people who ship AI features is alm
 - [ ] [Braintrust](https://www.braintrust.dev/docs): hosted alternative with tracing
 - [ ] [AI Evals: Everything You Need to Know, Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/) (essential read, September 2026, covers agentic workflows). The older [Your AI Product Needs Evals](https://hamel.dev/blog/posts/evals/) is still the best short argument for why.
 - [ ] [Product Evals in Three Simple Steps, Eugene Yan](https://eugeneyan.com/writing/product-evals/)
+- [ ] [A statistical approach to model evaluations, Anthropic](https://www.anthropic.com/research/statistical-approach-to-model-evals) and the paper behind it, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640): confidence intervals, paired differences, and how many cases you need
+- [ ] [Applying Statistics to LLM Evaluations, Cameron Wolfe](https://cameronrwolfe.substack.com/p/stats-llm-evals)
+- [ ] [Sample size calculator](https://www.evanmiller.org/ab-testing/sample-size.html) and [How Not To Run an A/B Test](https://www.evanmiller.org/how-not-to-run-an-ab-test.html), Evan Miller: how many cases a given difference needs, and why checking the score repeatedly and stopping when it looks good misleads you
 
 ### Sample Project 3: "Eval Harness"
 
@@ -156,6 +165,9 @@ Take the `/api/extract` endpoint from Project 2 and make it trustworthy.
 - Mix assertion types: exact-match on fields, JSON schema validation, LLM-as-judge for fuzzy criteria
 - Run in CI (GitHub Action), and wire the same command into a stop hook so an agent cannot finish a change to the prompt with a lower score
 - Change the prompt, watch scores move; try two different models, compare
+- Run each case several times (`promptfoo eval --repeat 5`) and report the pass rate with a confidence interval, not a single number
+- Compare candidates case by case on the same set, and say whether the difference clears the noise. Work out how many cases you would need to detect a 5-point difference, and record it even if you do not write that many
+- Hold back a third of the cases as a test split you only score when you think you are done
 
 ---
 
@@ -189,7 +201,7 @@ Doc Q&A over a real corpus you care about (company wiki export, a codebase's doc
 - Ingest pipeline: load, chunk, embed, store in Postgres + pgvector
 - Query: embed question, vector search top-k, (optional) rerank, put into the prompt with citations
 - Answers must cite source chunks; render citations in the UI
-- **Reuse Week 6 skills:** build a 15-question eval set, measure whether the right chunk was retrieved (retrieval eval) separately from answer quality (generation eval)
+- **Reuse Week 6 skills:** build a 15-question eval set (at this size it only detects large differences, so report it that way), measure whether the right chunk was retrieved (retrieval eval) separately from answer quality (generation eval)
 - **Agentic baseline:** give a `ToolLoopAgent` a keyword-search tool over the same corpus and run the same eval set. Keep whichever wins, or combine them.
 
 **Stretch:** add hybrid search with Postgres full-text search and compare retrieval scores.
@@ -280,7 +292,7 @@ Now go below the API line.
 - Run a 7–14B instruct model locally with Ollama
 - Point Project 2's app at it: with the AI SDK and an OpenAI-compatible provider it is a config change, not a rewrite
 - Run your full Week 6 eval suite against: (a) the local model, (b) a frontier API model, (c) a cheap API model (Haiku 5.5)
-- Produce a comparison table: quality score, p50 latency, cost per 1k requests
+- Produce a comparison table: quality score with its confidence interval, p50 latency, cost per 1k requests
 - Then try the local model as a worker or scout in Project 6 and see whether the crew's outcome eval holds up
 - This one comparison teaches you more than any blog post
 
@@ -339,7 +351,7 @@ The habits that make Weeks 2–3 stick, written so they survive any change of to
 - **Make system-checkable things unskippable; spend your attention on the rest.** Hooks, CI, and eval gates are today's form. The split is permanent.
 - **Fix the cause, not the output.** Every miss is a missing line in the spec, the shared context, or a check. Patch it so the miss cannot recur.
 - **Do not delegate** work you cannot verify, work where the spec is longer than the code, exploratory design where you need the understanding yourself, or anything touching secrets or production without a human gate.
-- **Spend models by role, and measure.** Cheap models for scouts, reviewers, and classification; strong models for planning and hard changes. Let your evals decide.
+- **Spend models by role, and measure.** Cheap models for scouts, reviewers, and classification; strong models for planning and hard changes. Let your evals decide, and check that a difference clears the noise before you act on it.
 - **Own the merge.** One named human is accountable for every change that ships, however it was produced.
 - **Judge new tooling by the skill it expresses.** When a feature appears, ask which of the above it makes easier. If none, it is a convenience; adopt it or not, but do not mistake it for progress.
 
