@@ -2,7 +2,7 @@
 
 A 17-week plan for an experienced fullstack engineer to go from "calling an AI API" to "directing agents that build software, and picking, fine-tuning, and serving my own models for specific tasks."
 
-Last revised October 2026. The June 2026 version treated agents as one phase near the end. Since then the tooling has shifted: coding agents run in parallel, in the background, and in the cloud, and the developer's job has moved from writing code to specifying, delegating, verifying, and iterating. This revision makes that the lens for the whole plan.
+Last revised October 2026; links, versions, and model names rechecked 30 November 2026. The June 2026 version treated agents as one phase near the end. Since then the tooling has shifted: coding agents run in parallel, in the background, and in the cloud, and the developer's job has moved from writing code to specifying, delegating, verifying, and iterating. This revision makes that the lens for the whole plan.
 
 One bet shapes the whole thing. The mechanics of orchestration (spawning subagents, isolating worktrees, wiring hooks, scripting workflows) are a transitional layer that models will absorb, the way they absorbed prompt-engineering tricks. What will not be absorbed is the judgment: deciding what is worth building, specifying it so it cannot be misread, splitting it into verifiable pieces, judging whether the result is right, and owning the outcome. This plan treats today's tools as the lab where you practise those skills, not as the skills themselves. Expect the tooling sections to rot. The skills are the point.
 
@@ -76,11 +76,11 @@ The highest-leverage skill, so it comes first, and you use it for every project 
 - [ ] [The Final Bottleneck, Armin Ronacher](https://lucumr.pocoo.org/2026/2/13/the-final-bottleneck/): once generation is cheap, review and accountability are the constraint
 - [ ] [Exploring Generative AI, Birgitta Böckeler and colleagues](https://martinfowler.com/articles/exploring-gen-ai.html): read the context engineering, [harness engineering](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering-memo.html), and [TDD in the agent loop](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html) memos
 - [ ] [Humans and Agents in Software Engineering Loops, Kief Morris](https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html): humans on the loop improving the system, not reviewing every output
-- [ ] [Thoughtworks Technology Radar](https://www.thoughtworks.com/radar): [context engineering](https://www.thoughtworks.com/radar/techniques/context-engineering) (Adopt), [feedback sensors for coding agents](https://www.thoughtworks.com/radar/techniques/feedback-sensors-for-coding-agents) (Trial), [spec-driven development](https://www.thoughtworks.com/radar/techniques/spec-driven-development) (Assess)
+- [ ] [Thoughtworks Technology Radar](https://www.thoughtworks.com/radar): [context engineering](https://www.thoughtworks.com/radar/techniques/context-engineering) (Adopt), [feedback sensors for coding agents](https://www.thoughtworks.com/radar/techniques/feedback-sensors-for-coding-agents) (Trial), [spec-driven development](https://www.thoughtworks.com/radar/techniques/spec-driven-development) (Assess). Volume 35 (November 2026) moved [progressive context disclosure](https://www.thoughtworks.com/radar/techniques/progressive-context-disclosure) to Adopt and added [agent sandboxing](https://www.thoughtworks.com/radar/techniques/agent-sandboxing) at Adopt.
 - [ ] [GitHub Spec Kit](https://github.com/github/spec-kit) (1.0 shipped August 2026) and [Kiro specs](https://kiro.dev/docs/specs/): two concrete spec-driven workflows; borrow the structure even if you do not adopt the tool
 - [ ] [AGENTS.md](https://agents.md/) and the [ETH Zurich study of context files](https://arxiv.org/abs/2602.11988): the convention, and the evidence that long instruction files do not help
 
-**Current tooling (expect this list to rot):** learn it well enough to run the project below, then stop. Claude Code: [memory and CLAUDE.md](https://code.claude.com/docs/en/memory), [subagents](https://code.claude.com/docs/en/sub-agents), [hooks](https://code.claude.com/docs/en/hooks-guide), [skills](https://code.claude.com/docs/en/skills), [plugins](https://code.claude.com/docs/en/plugins/overview), [worktrees](https://code.claude.com/docs/en/worktrees), [workflows](https://code.claude.com/docs/en/workflows), [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web), [scheduled tasks](https://code.claude.com/docs/en/routines), [headless mode](https://code.claude.com/docs/en/headless). The other agents have the same shape, which is itself the lesson: [Codex](https://learn.chatgpt.com/docs), [Cursor](https://cursor.com/docs/cloud-agent), [Copilot coding agent](https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent), [Gemini CLI subagents](https://developers.googleblog.com/en/subagents-have-arrived-in-gemini-cli/), [OpenCode](https://opencode.ai/docs/agents/). When a new tool appears, ask which of the Week 2–3 skills it expresses. If the answer is none, it is a convenience, not a capability.
+**Current tooling (expect this list to rot):** learn it well enough to run the project below, then stop. Claude Code: [memory and CLAUDE.md](https://code.claude.com/docs/en/memory), [subagents](https://code.claude.com/docs/en/sub-agents), [hooks](https://code.claude.com/docs/en/hooks-guide), [skills](https://code.claude.com/docs/en/skills), [plugins](https://code.claude.com/docs/en/plugins/overview), [worktrees](https://code.claude.com/docs/en/worktrees), [workflows](https://code.claude.com/docs/en/workflows), [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web), [scheduled tasks](https://code.claude.com/docs/en/routines), [headless mode](https://code.claude.com/docs/en/headless). The other agents have the same shape, which is itself the lesson: [Codex](https://learn.chatgpt.com/docs), [Cursor](https://docs.grok.com/build/agents-window/cloud-agent) (docs now live under Grok Build), [Copilot cloud agent](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent) (formerly the coding agent), [Gemini CLI subagents](https://developers.googleblog.com/en/subagents-have-arrived-in-gemini-cli/), [OpenCode](https://opencode.ai/docs/agents/). When a new tool appears, ask which of the Week 2–3 skills it expresses. If the answer is none, it is a convenience, not a capability.
 
 ### Sample Project 1: "Spec, Delegate, Judge"
 
@@ -107,7 +107,7 @@ The [Vercel AI SDK](https://ai-sdk.dev/) is the right entry point: it abstracts 
 - Streaming to the browser with `useChat` from `@ai-sdk/react` ([AI SDK UI docs](https://ai-sdk.dev/docs/ai-sdk-ui/overview))
 - Instructions vs. user messages, multi-turn conversation state
 - Provider setup: [Anthropic](https://platform.claude.com/docs/en/home), [OpenAI](https://developers.openai.com/api/docs), [Google AI](https://ai.google.dev/gemini-api/docs)
-- Current models ([Claude models overview](https://platform.claude.com/docs/en/models/overview)): `claude-fable-5-1` (strongest), `claude-opus-5-5` (default), `claude-sonnet-5-5`, `claude-haiku-5-5` (cheap, built for subagents). All have a 1M context window. Learn to pick by role and cost, not by picking the biggest.
+- Current models ([Claude models overview](https://platform.claude.com/docs/en/models/overview)): `claude-fable-5-2` (strongest), `claude-opus-5-5` (default), `claude-sonnet-5-5`, `claude-haiku-5-5` (cheap, built for subagents). All have a 1M context window. Learn to pick by role and cost, not by picking the biggest.
 
 **Week 5, Learn:**
 
@@ -203,7 +203,7 @@ Weeks 2–3 taught you to direct agents as a user. This phase teaches you to bui
 **Week 9, Learn the loop and the patterns:**
 
 - The agent loop: model, tool call, result, model, until done
-- `ToolLoopAgent` and loop control in the AI SDK ([agents docs](https://ai-sdk.dev/docs/agents/overview), [loop control](https://ai-sdk.dev/docs/agents/loop-control)); AI SDK 7 also has a `HarnessAgent` for driving Claude Code and Codex style harnesses from your own code ([harnesses docs](https://ai-sdk.dev/docs/ai-sdk-harnesses))
+- `ToolLoopAgent` and loop control in the AI SDK ([agents docs](https://ai-sdk.dev/docs/agents/overview), [loop control](https://ai-sdk.dev/docs/agents/loop-control)); AI SDK 7 also has an experimental `HarnessAgent` for driving Claude Code and Codex style harnesses from your own code ([harnesses docs](https://ai-sdk.dev/docs/ai-sdk-harnesses))
 - Multi-agent patterns: orchestrator-worker, pipelines, parallel fan-out with a verifier on each result, generator and evaluator pairs
 - When _not_ to use an agent: if the steps are known, a deterministic pipeline is better
 - [ ] [How we built our multi-agent research system, Anthropic](https://www.anthropic.com/research/multi-agent-research-system)
@@ -267,7 +267,7 @@ Now go below the API line.
 - [Ollama](https://ollama.com/): one-command local inference (`ollama run gemma4:12b`); also see [LM Studio](https://lmstudio.ai/) for a GUI
 - Model landscape: Qwen, Gemma, DeepSeek, Mistral, Llama families; instruct vs. base; dense vs. mixture-of-experts (a 35B MoE with 3B active parameters runs like a small model and answers like a bigger one)
 - **Quantization** (Q4/Q8, [GGUF](https://huggingface.co/docs/hub/gguf)): the memory/speed/quality trade, this is what determines whether a model fits on your laptop
-- Current local picks (October 2026): 7–14B class, [`gemma4:12b`](https://ollama.com/library/gemma4) or [`qwen3.5:9b`](https://ollama.com/library/qwen3.5); ~30B class, [`qwen3.8:27b`](https://ollama.com/library/qwen3.8), [`qwen3.6:27b-coding`](https://ollama.com/library/qwen3.6), or `qwen3.6:35b-a3b` (MoE, fast). Check the Ollama library for what is current when you get here; this list ages fast.
+- Current local picks (checked November 2026): 7–14B class, [`gemma4:12b`](https://ollama.com/library/gemma4) or [`qwen3.5:9b`](https://ollama.com/library/qwen3.5); ~30B class, [`qwen3.8:27b`](https://ollama.com/library/qwen3.8), [`qwen3.6:27b-coding`](https://ollama.com/library/qwen3.6), or `qwen3.6:35b-a3b` (MoE, fast). Check the Ollama library for what is current when you get here; this list ages fast.
 
 **Week 14, Learn:**
 
@@ -297,7 +297,7 @@ The end goal: matching the right model to the right job, and running it yourself
 - The **distillation pattern**: use a frontier model to generate labeled training data, fine-tune a small model on it
 - LoRA/QLoRA concepts ([LoRA explained, Sebastian Raschka](https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms))
 - Tools: [Unsloth](https://unsloth.ai/docs) (easiest, free Colab notebooks) or [Axolotl](https://docs.axolotl.ai)
-- GPU rental: [RunPod](https://docs.runpod.io/) or [Modal](https://modal.com/docs) (see its [Unsloth fine-tune example](https://modal.com/docs/examples/unsloth_finetune)), or Google Colab. Do not buy hardware.
+- GPU rental: [RunPod](https://docs.runpod.io/) or [Modal](https://modal.com/docs) (see its [LLM training quickstart](https://modal.com/docs/guide/training-quickstart)), or Google Colab. Do not buy hardware.
 
 **Week 16, Learn serving:**
 
